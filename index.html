@@ -3140,7 +3140,7 @@
       </div>
       <button id="musicBtn" type="button" aria-label="Putar atau jeda musik"><span class="note">♪</span></button>
     </div>
-    <audio id="bgMusic" src="audio/ramai-sepi-bersama.mp3" preload="metadata" loop></audio>
+    <audio id="bgMusic" src="audio/ramai-sepi-bersama.mp3" preload="auto" loop></audio>
     <script>
       (function () {
         var audio = document.getElementById("bgMusic");
@@ -3153,7 +3153,10 @@
         var wasDrag = false;
         function toggle() {
           if (wasDrag) return;
-          if (audio.paused) { audio.play().catch(function () { hint.textContent = "Ketuk lagi untuk memutar"; }); }
+          if (audio.paused) {
+            if (audio.readyState < 3) hint.textContent = "Memuat lagu…";
+            audio.play().catch(function () { hint.textContent = "Ketuk lagi untuk memutar"; });
+          }
           else { audio.pause(); }
         }
         function showState() {
