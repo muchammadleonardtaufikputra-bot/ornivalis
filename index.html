@@ -1079,6 +1079,56 @@
         .ingatan li:hover, .hero-stats span:hover, .msg-card:hover { transform: none; }
         .marquee-track { animation: none; }
       }
+      /* Musik mengambang — Ramai Sepi Bersama */
+      #musicFloat {
+        position: fixed;
+        right: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 120;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      #musicLabel {
+        background: rgba(10, 19, 34, .92);
+        border: 1px solid rgba(224, 165, 27, .65);
+        border-radius: 14px;
+        padding: 9px 12px 10px;
+        color: #f3ecd9;
+        cursor: pointer;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, .45);
+        max-width: 230px;
+        text-align: left;
+      }
+      #musicLabel .music-title { font-size: 13px; font-weight: 700; color: #e0a51b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #musicLabel .music-artist { font-size: 11px; opacity: .85; }
+      #musicLabel .music-hint { font-size: 11px; opacity: .7; margin-top: 2px; }
+      #musicLabel .music-bar { height: 3px; background: rgba(255, 255, 255, .18); border-radius: 2px; margin-top: 7px; overflow: hidden; }
+      #musicLabel .music-bar i { display: block; height: 100%; width: 0%; background: #e0a51b; }
+      #musicBtn {
+        width: 56px; height: 56px; flex: 0 0 56px;
+        border-radius: 50%;
+        border: 2px solid #e0a51b;
+        background: linear-gradient(135deg, #e0a51b, #b97f0e);
+        color: #0a1322;
+        font-size: 24px;
+        cursor: pointer;
+        box-shadow: 0 6px 22px rgba(0, 0, 0, .5);
+        display: flex; align-items: center; justify-content: center;
+      }
+      #musicBtn .note { display: inline-block; line-height: 1; }
+      #musicFloat.playing #musicBtn .note { animation: spinNote 2.4s linear infinite; }
+      #musicFloat.playing #musicBtn { box-shadow: 0 0 0 4px rgba(224, 165, 27, .25), 0 6px 22px rgba(0, 0, 0, .5); }
+      @keyframes spinNote { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+      @media (max-width: 650px) {
+        #musicLabel { max-width: 168px; padding: 8px 10px; }
+        #musicLabel .music-artist, #musicLabel .music-hint { font-size: 10px; }
+        #musicBtn { width: 50px; height: 50px; flex-basis: 50px; font-size: 21px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #musicFloat.playing #musicBtn .note { animation: none; }
+      }
     </style>
     <noscript><style>#intro { display: none; }</style></noscript>
   </head>
@@ -3076,6 +3126,51 @@
             sendBtn.textContent = "Kirim Pesan ✦";
           });
         });
+      })();
+    </script>
+    <div id="musicFloat" role="group" aria-label="Pemutar musik">
+      <div id="musicLabel" role="button" tabindex="0" aria-label="Putar atau jeda lagu Ramai Sepi Bersama">
+        <div class="music-title">♪ Ramai Sepi Bersama</div>
+        <div class="music-artist">Hindia</div>
+        <div class="music-hint">Ketuk untuk memutar</div>
+        <div class="music-bar"><i></i></div>
+      </div>
+      <button id="musicBtn" type="button" aria-label="Putar atau jeda musik"><span class="note">♪</span></button>
+    </div>
+    <audio id="bgMusic" src="audio/ramai-sepi-bersama.mp3" preload="metadata" loop></audio>
+    <script>
+      (function () {
+        var audio = document.getElementById("bgMusic");
+        var floatEl = document.getElementById("musicFloat");
+        var btn = document.getElementById("musicBtn");
+        var label = document.getElementById("musicLabel");
+        var hint = label.querySelector(".music-hint");
+        var bar = label.querySelector(".music-bar i");
+        function fmt(s) { if (!isFinite(s)) return "0:00"; s = Math.floor(s); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+        function toggle() {
+          if (audio.paused) { audio.play().catch(function () { hint.textContent = "Ketuk lagi untuk memutar"; }); }
+          else { audio.pause(); }
+        }
+        function showState() {
+          if (audio.paused) {
+            floatEl.classList.remove("playing");
+            hint.textContent = "Dijeda • " + fmt(audio.currentTime) + " / " + fmt(audio.duration);
+          } else {
+            floatEl.classList.add("playing");
+            hint.textContent = "Sedang diputar • " + fmt(audio.currentTime) + " / " + fmt(audio.duration);
+          }
+        }
+        btn.addEventListener("click", toggle);
+        label.addEventListener("click", toggle);
+        label.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+        audio.addEventListener("play", showState);
+        audio.addEventListener("pause", showState);
+        audio.addEventListener("timeupdate", function () {
+          if (audio.duration) bar.style.width = (audio.currentTime / audio.duration * 100) + "%";
+          if (!audio.paused) hint.textContent = "Sedang diputar • " + fmt(audio.currentTime) + " / " + fmt(audio.duration);
+        });
+        audio.addEventListener("loadedmetadata", function () { if (audio.paused) hint.textContent = "Ketuk untuk memutar • " + fmt(audio.duration); });
+        audio.addEventListener("error", function () { hint.textContent = "Lagu belum termuat — coba muat ulang"; });
       })();
     </script>
   </body>
