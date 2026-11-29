@@ -1129,6 +1129,9 @@
       @media (prefers-reduced-motion: reduce) {
         #musicFloat.playing #musicBtn .note { animation: none; }
       }
+      /* Bubble bisa digeser */
+      #musicFloat { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+      #musicFloat.dragging { cursor: grabbing; }
     </style>
     <noscript><style>#intro { display: none; }</style></noscript>
   </head>
@@ -3147,7 +3150,9 @@
         var hint = label.querySelector(".music-hint");
         var bar = label.querySelector(".music-bar i");
         function fmt(s) { if (!isFinite(s)) return "0:00"; s = Math.floor(s); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
+        var wasDrag = false;
         function toggle() {
+          if (wasDrag) return;
           if (audio.paused) { audio.play().catch(function () { hint.textContent = "Ketuk lagi untuk memutar"; }); }
           else { audio.pause(); }
         }
@@ -3171,6 +3176,54 @@
         });
         audio.addEventListener("loadedmetadata", function () { if (audio.paused) hint.textContent = "Ketuk untuk memutar • " + fmt(audio.duration); });
         audio.addEventListener("error", function () { hint.textContent = "Lagu belum termuat — coba muat ulang"; });
+        /* Bubble bisa digeser — posisi tersimpan */
+        var POS_KEY = "ornivalis-music-pos";
+        function applyPos(x, y) {
+          floatEl.style.left = x + "px";
+          floatEl.style.top = y + "px";
+          floatEl.style.right = "auto";
+          floatEl.style.transform = "none";
+        }
+        try {
+          var saved = JSON.parse(localStorage.getItem(POS_KEY) || "null");
+          if (saved && isFinite(saved.x) && isFinite(saved.y)) {
+            var fw = floatEl.getBoundingClientRect().width;
+            var fh = floatEl.getBoundingClientRect().height;
+            applyPos(Math.max(8, Math.min(saved.x, window.innerWidth - fw - 8)), Math.max(8, Math.min(saved.y, window.innerHeight - fh - 8)));
+          }
+        } catch (e) {}
+        var drag = null;
+        floatEl.addEventListener("pointerdown", function (e) {
+          var r = floatEl.getBoundingClientRect();
+          drag = { px: e.clientX, py: e.clientY, left: r.left, top: r.top, moved: false };
+          if (floatEl.setPointerCapture) { try { floatEl.setPointerCapture(e.pointerId); } catch (err) {} }
+        });
+        floatEl.addEventListener("pointermove", function (e) {
+          if (!drag) return;
+          var dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+          if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 6) { drag.moved = true; floatEl.classList.add("dragging"); }
+          if (!drag.moved) return;
+          var r = floatEl.getBoundingClientRect();
+          applyPos(
+            Math.max(8, Math.min(drag.left + dx, window.innerWidth - r.width - 8)),
+            Math.max(8, Math.min(drag.top + dy, window.innerHeight - r.height - 8))
+          );
+        });
+        function endDrag() {
+          if (!drag) return;
+          if (drag.moved) {
+            wasDrag = true;
+            try {
+              var r = floatEl.getBoundingClientRect();
+              localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+            } catch (e) {}
+            setTimeout(function () { wasDrag = false; }, 50);
+          }
+          floatEl.classList.remove("dragging");
+          drag = null;
+        }
+        floatEl.addEventListener("pointerup", endDrag);
+        floatEl.addEventListener("pointercancel", endDrag);
       })();
     </script>
   </body>
